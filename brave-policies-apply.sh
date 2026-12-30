@@ -35,6 +35,8 @@ POLICIES=(
   "EmailAliasesEnabled bool false"
   "SyncDisabled bool false"
   "BraveDeAmpEnabled bool true"
+  "BraveDebouncingEnabled bool true"
+  "BraveReduceLanguageEnabled bool true"
   # Peut gêner les appels vidéo : retirer la ligne suivante si besoin.
   "WebRtcIPHandling string disable_non_proxied_udp"
 )
