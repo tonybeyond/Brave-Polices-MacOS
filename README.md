@@ -17,6 +17,8 @@ Reproduce the [Brave Origin](https://support.brave.app/hc/en-us/articles/3856148
 | Speedreader | `BraveSpeedreaderEnabled` → false |
 | P3A analytics | `BraveP3AEnabled` → false |
 | Daily usage ping | `BraveStatsPingEnabled` → false |
+| Crash logs / diagnostic reports | `MetricsReportingEnabled` → false |
+| Email aliases | `EmailAliasesEnabled` → false |
 | Talk | `BraveTalkDisabled` → true |
 | Tor | `TorDisabled` → true |
 | VPN | `BraveVPNDisabled` → true |
@@ -37,7 +39,7 @@ Reproduce the [Brave Origin](https://support.brave.app/hc/en-us/articles/3856148
 
 ```bash
 git clone https://github.com/tonybeyond/Brave-Polices-MacOS.git
-cd brave-origin-free-macos
+cd Brave-Polices-MacOS
 chmod +x brave-policies-apply.sh
 sudo ./brave-policies-apply.sh
 ```
@@ -51,42 +53,49 @@ Then open `brave://policy` in Brave — all keys should appear with status **OK*
 macOS supports machine-level managed preferences at `/Library/Managed Preferences/`. Chromium-based browsers (including Brave) read policy files from this directory at startup, applying them with **Mandatory** priority — they override any user-facing settings and survive browser updates.
 
 The script:
-1. Checks whether the policy file already exists
-2. Gracefully closes any running Brave instance
-3. Writes all policy keys via `defaults write`
-4. Sets correct ownership (`root:wheel`) and permissions (`644`)
-5. Reopens Brave under the current user session
+1. Writes all policy keys via `defaults write` (other keys already in the file are kept)
+2. Sets correct ownership (`root:wheel`) and permissions (`644`)
+3. Reads every key back and stops with an error if one is wrong
+4. If Brave is running, asks it to quit and reopens it. It is never force-killed: if it does not quit within about 30 seconds, you are asked to restart it yourself
+
+Use `--no-restart` to leave Brave alone. The policies then apply the next time it starts.
 
 ### Persistence caveat
 
 On macOS Ventura and later, `/Library/Managed Preferences/` may be cleared on reboot without an active MDM enrollment. If policies disappear after a restart, set up the script as a **LaunchDaemon**:
 
 ```bash
-sudo cp com.brave.policies.plist /Library/LaunchDaemons/
-sudo chown root:wheel /Library/LaunchDaemons/com.brave.policies.plist
-sudo chmod 644 /Library/LaunchDaemons/com.brave.policies.plist
-sudo launchctl load /Library/LaunchDaemons/com.brave.policies.plist
+sudo install -d -o root -g wheel -m 755 "/Library/Application Support/BravePolicies"
+sudo install -o root -g wheel -m 755 brave-policies-apply.sh "/Library/Application Support/BravePolicies/"
+sudo install -o root -g wheel -m 644 com.brave.policies.plist /Library/LaunchDaemons/
+sudo launchctl bootstrap system /Library/LaunchDaemons/com.brave.policies.plist
 ```
 
-The included `com.brave.policies.plist` LaunchDaemon runs `brave-policies-apply.sh` at every boot.
+The LaunchDaemon runs the installed copy of `brave-policies-apply.sh` at every boot, without touching Brave itself. The script must stay in a folder only root can write to, because it runs as root.
+
+### Uninstall
+
+```bash
+sudo launchctl bootout system/com.brave.policies
+sudo rm /Library/LaunchDaemons/com.brave.policies.plist
+sudo rm -r "/Library/Application Support/BravePolicies"
+sudo rm "/Library/Managed Preferences/com.brave.Browser.plist"
+```
+
+The first three commands only apply if you installed the LaunchDaemon. The last one removes **every** managed Brave policy, including any you added yourself. Restart your Mac, then check `brave://policy`.
 
 ---
 
-## Manual settings (not enforceable via policy)
+## Manual settings (not set by this script)
 
 A few items require manual configuration in `brave://settings/privacy`:
 
 | Setting | Value |
 |---|---|
-| Automatically send diagnostic reports | **OFF** |
 | WebRTC IP handling policy | **Disable non-proxied UDP** |
 | Use Google services for push messaging | **OFF** |
 
-And via Terminal (background mode):
-
-```bash
-defaults write com.brave.Browser BackgroundModeEnabled -bool false
-```
+The WebRTC setting can also be enforced with the `WebRtcIPHandling` policy (`disable_non_proxied_udp`). The script leaves it out because it can degrade video calls.
 
 ---
 

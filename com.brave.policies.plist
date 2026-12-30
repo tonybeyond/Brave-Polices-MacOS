@@ -9,7 +9,7 @@
     <key>ProgramArguments</key>
     <array>
         <string>/bin/bash</string>
-        <string>/usr/local/bin/brave-policies-apply.sh</string>
+        <string>/Library/Application Support/BravePolicies/brave-policies-apply.sh</string>
     </array>
 
     <key>RunAtLoad</key>
