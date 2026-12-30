@@ -33,6 +33,8 @@ These are not part of Brave Origin, but the script enforces them too:
 | Setting | Policy key |
 |---|---|
 | Redirect Google AMP pages to the original site | `BraveDeAmpEnabled` → true |
+| Skip known tracking redirects (debouncing) | `BraveDebouncingEnabled` → true |
+| Limit fingerprinting based on language preferences | `BraveReduceLanguageEnabled` → true |
 | Stop WebRTC from exposing your IP address outside a proxy | `WebRtcIPHandling` → `disable_non_proxied_udp` |
 
 > **Video calls:** the WebRTC setting can degrade or block calls in Meet, Teams, Discord and similar sites. To opt out, remove the `WebRtcIPHandling` line from the script before running it. If you already ran it, also delete the key:
