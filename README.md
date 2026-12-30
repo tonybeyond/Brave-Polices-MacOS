@@ -107,13 +107,13 @@ The first three commands only apply if you installed the LaunchDaemon. The last 
 
 ---
 
-## Manual settings (not set by this script)
+## Manual check (no policy available)
 
-A few items require manual configuration in `brave://settings/privacy`:
+Brave has no policy for this setting. It is off by default, so just check it in `brave://settings/privacy`:
 
 | Setting | Value |
 |---|---|
-| Use Google services for push messaging | **OFF** |
+| Use Google services for push messaging | **OFF** (default) |
 
 ---
 
