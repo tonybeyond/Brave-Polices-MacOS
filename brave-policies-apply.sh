@@ -53,27 +53,42 @@ esac
 [[ $EUID -eq 0 ]] || die "Ce script doit être lancé avec sudo."
 
 # ── Application des policies ──────────────────
-# `defaults write` fusionne : les autres clés du fichier sont conservées.
+# Pas de `defaults write` ici : dans ce dossier, il passe par le cache de
+# cfprefsd et peut répondre "succès" sans modifier le fichier.
+# On complète une copie, puis on remplace le fichier d'un coup.
+# Les autres clés déjà présentes sont conservées.
 echo "📝  Écriture des policies dans $PLIST"
 mkdir -p "$MANAGED_DIR" || die "Impossible de créer $MANAGED_DIR"
 
+tmp="$(mktemp "$MANAGED_DIR/.brave-policies.XXXXXX")" || die "Impossible de créer un fichier temporaire"
+trap 'rm -f "$tmp"' EXIT
+
+if [[ -f "$PLIST" ]]; then
+  cat "$PLIST" >"$tmp" || die "Impossible de lire $PLIST"
+else
+  plutil -create xml1 "$tmp" || die "Impossible de créer le plist"
+fi
+
 for policy in "${POLICIES[@]}"; do
   read -r key value <<<"$policy"
-  defaults write "$PLIST" "$key" -bool "$value" || die "Échec d'écriture : $key"
+  plutil -replace "$key" -bool "$value" "$tmp" || die "Échec d'écriture : $key"
 done
 
-chown root:wheel "$PLIST" || die "Échec de chown"
-chmod 644 "$PLIST" || die "Échec de chmod"
+chown root:wheel "$tmp" || die "Échec de chown"
+chmod 644 "$tmp" || die "Échec de chmod"
+mv -f "$tmp" "$PLIST" || die "Impossible de remplacer $PLIST"
 
 # ── Vérification ──────────────────────────────
 for policy in "${POLICIES[@]}"; do
   read -r key value <<<"$policy"
-  expected=0
-  [[ "$value" == "true" ]] && expected=1
-  actual="$(defaults read "$PLIST" "$key" 2>/dev/null)"
-  [[ "$actual" == "$expected" ]] || die "Valeur inattendue pour $key : '$actual'"
+  actual="$(plutil -extract "$key" raw -o - "$PLIST" 2>/dev/null)"
+  [[ "$actual" == "$value" ]] || die "Valeur inattendue pour $key : '$actual'"
 done
 echo "✅  ${#POLICIES[@]} policies écrites et relues."
+
+# Vide le cache des préférences, sinon Brave peut lire les anciennes valeurs.
+# launchd relance cfprefsd aussitôt.
+killall cfprefsd 2>/dev/null || true
 
 # ── Redémarrage de Brave ──────────────────────
 # Uniquement pour l'utilisateur qui a lancé sudo, jamais au boot.

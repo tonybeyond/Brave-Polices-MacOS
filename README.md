@@ -53,10 +53,11 @@ Then open `brave://policy` in Brave — all keys should appear with status **OK*
 macOS supports machine-level managed preferences at `/Library/Managed Preferences/`. Chromium-based browsers (including Brave) read policy files from this directory at startup, applying them with **Mandatory** priority — they override any user-facing settings and survive browser updates.
 
 The script:
-1. Writes all policy keys via `defaults write` (other keys already in the file are kept)
-2. Sets correct ownership (`root:wheel`) and permissions (`644`)
+1. Adds all policy keys to a copy of the policy file with `plutil` (other keys already in the file are kept)
+2. Sets correct ownership (`root:wheel`) and permissions (`644`), then replaces the file in one step
 3. Reads every key back and stops with an error if one is wrong
-4. If Brave is running, asks it to quit and reopens it. It is never force-killed: if it does not quit within about 30 seconds, you are asked to restart it yourself
+4. Restarts `cfprefsd`, the macOS preferences cache, so Brave sees the new values
+5. If Brave is running, asks it to quit and reopens it. It is never force-killed: if it does not quit within about 30 seconds, you are asked to restart it yourself
 
 Use `--no-restart` to leave Brave alone. The policies then apply the next time it starts.
 
