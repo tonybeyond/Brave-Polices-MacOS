@@ -16,24 +16,27 @@ PLIST="$MANAGED_DIR/com.brave.Browser.plist"
 BRAVE_APP="Brave Browser"
 QUIT_TIMEOUT=30
 
-# Policies booléennes : "Clé valeur"
+# Policies : "Clé type valeur" (type : bool ou string)
 POLICIES=(
-  "BraveAIChatEnabled false"
-  "BraveNewsDisabled true"
-  "BravePlaylistEnabled false"
-  "BraveRewardsDisabled true"
-  "BraveSpeedreaderEnabled false"
-  "BraveP3AEnabled false"
-  "BraveStatsPingEnabled false"
-  "MetricsReportingEnabled false"
-  "BraveTalkDisabled true"
-  "TorDisabled true"
-  "BraveVPNDisabled true"
-  "BraveWalletDisabled true"
-  "BraveWaybackMachineEnabled false"
-  "BraveWebDiscoveryEnabled false"
-  "EmailAliasesEnabled false"
-  "SyncDisabled false"
+  "BraveAIChatEnabled bool false"
+  "BraveNewsDisabled bool true"
+  "BravePlaylistEnabled bool false"
+  "BraveRewardsDisabled bool true"
+  "BraveSpeedreaderEnabled bool false"
+  "BraveP3AEnabled bool false"
+  "BraveStatsPingEnabled bool false"
+  "MetricsReportingEnabled bool false"
+  "BraveTalkDisabled bool true"
+  "TorDisabled bool true"
+  "BraveVPNDisabled bool true"
+  "BraveWalletDisabled bool true"
+  "BraveWaybackMachineEnabled bool false"
+  "BraveWebDiscoveryEnabled bool false"
+  "EmailAliasesEnabled bool false"
+  "SyncDisabled bool false"
+  "BraveDeAmpEnabled bool true"
+  # Peut gêner les appels vidéo : retirer la ligne suivante si besoin.
+  "WebRtcIPHandling string disable_non_proxied_udp"
 )
 
 die() {
@@ -70,8 +73,8 @@ else
 fi
 
 for policy in "${POLICIES[@]}"; do
-  read -r key value <<<"$policy"
-  plutil -replace "$key" -bool "$value" "$tmp" || die "Échec d'écriture : $key"
+  read -r key type value <<<"$policy"
+  plutil -replace "$key" "-$type" "$value" "$tmp" || die "Échec d'écriture : $key"
 done
 
 chown root:wheel "$tmp" || die "Échec de chown"
@@ -80,7 +83,7 @@ mv -f "$tmp" "$PLIST" || die "Impossible de remplacer $PLIST"
 
 # ── Vérification ──────────────────────────────
 for policy in "${POLICIES[@]}"; do
-  read -r key value <<<"$policy"
+  read -r key _ value <<<"$policy"
   actual="$(plutil -extract "$key" raw -o - "$PLIST" 2>/dev/null)"
   [[ "$actual" == "$value" ]] || die "Valeur inattendue pour $key : '$actual'"
 done

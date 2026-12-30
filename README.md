@@ -26,6 +26,24 @@ Reproduce the [Brave Origin](https://support.brave.app/hc/en-us/articles/3856148
 | Wayback Machine | `BraveWaybackMachineEnabled` → false |
 | Web Discovery Project | `BraveWebDiscoveryEnabled` → false |
 
+## Extra privacy settings
+
+These are not part of Brave Origin, but the script enforces them too:
+
+| Setting | Policy key |
+|---|---|
+| Redirect Google AMP pages to the original site | `BraveDeAmpEnabled` → true |
+| Stop WebRTC from exposing your IP address outside a proxy | `WebRtcIPHandling` → `disable_non_proxied_udp` |
+
+> **Video calls:** the WebRTC setting can degrade or block calls in Meet, Teams, Discord and similar sites. To opt out, remove the `WebRtcIPHandling` line from the script before running it. If you already ran it, also delete the key:
+>
+> ```bash
+> sudo plutil -remove WebRtcIPHandling "/Library/Managed Preferences/com.brave.Browser.plist"
+> sudo killall cfprefsd
+> ```
+>
+> Then restart Brave.
+
 ## What is preserved
 
 - ✅ Brave Sync
@@ -93,10 +111,7 @@ A few items require manual configuration in `brave://settings/privacy`:
 
 | Setting | Value |
 |---|---|
-| WebRTC IP handling policy | **Disable non-proxied UDP** |
 | Use Google services for push messaging | **OFF** |
-
-The WebRTC setting can also be enforced with the `WebRtcIPHandling` policy (`disable_non_proxied_udp`). The script leaves it out because it can degrade video calls.
 
 ---
 
